@@ -1,0 +1,25 @@
+---
+- name: Configure SSH authentication
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-server.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      PubkeyAuthentication yes
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+    validate: /usr/sbin/sshd -t -f %s
+  register: ssh_configuration
+
+- name: Validate complete SSH configuration
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Reload SSH service
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
+  when: ssh_configuration.changed

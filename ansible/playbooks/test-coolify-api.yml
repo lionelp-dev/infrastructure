@@ -1,0 +1,16 @@
+---
+- name: Test Coolify API from Ubuntu
+  hosts: coolify
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Query projects
+      ansible.builtin.uri:
+        url: "{{ coolify_api_url }}/projects"
+        headers:
+          Authorization: "Bearer {{ vault_coolify_api_token }}"
+        status_code: 200
+      register: response
+      no_log: true
+    - ansible.builtin.debug:
+        msg: "Coolify API HTTP {{ response.status }}"

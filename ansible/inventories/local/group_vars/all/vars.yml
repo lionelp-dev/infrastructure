@@ -1,0 +1,35 @@
+# Coolify
+coolify_api_url: http://127.0.0.1:8000/api/v1
+coolify_environment_name: production
+coolify_server_name: localhost
+coolify_project_name: Mealo Planner
+coolify_project_description: Mealo infrastructure
+
+# Application
+mealo_app_name: mealo-web
+mealo_app_domain: http://mealo.test
+mealo_app_url: http://mealo.test:8080
+mealo_app_image: ghcr.io/lionelp-dev/mealo
+mealo_app_image_tag: latest
+
+# API IA
+mealo_api_name: mealo-ai-api
+mealo_api_image: ghcr.io/lionelp-dev/ai_recipe_generation_nodejs_api
+mealo_api_image_tag: latest
+mealo_api_port: 3333
+
+# PostgreSQL
+postgres_name: mealo-postgresql
+postgres_database: mealo
+postgres_user: mealo
+postgres_image: postgres:17-alpine
+
+# SeaweedFS
+seaweedfs_name: mealo-seaweedfs
+seaweedfs_domain: http://s3.mealo.test
+seaweedfs_port: 8333
+
+# Stockage S3
+s3_bucket_name: mealo-images
+s3_region: us-east-1
+s3_external_url: http://s3.mealo.test:8080

@@ -1,0 +1,17 @@
+---
+- name: Configure Server infrastructure
+  hosts: coolify
+  become: true
+
+  roles:
+    - role: common
+      tags:
+        - common
+
+    - role: security
+      tags:
+        - security
+
+    - role: coolify
+      tags:
+        - coolify

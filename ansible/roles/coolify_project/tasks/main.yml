@@ -1,0 +1,99 @@
+---
+# Envoie une requête GET à l'API pour récupérer les serveurs Coolify.
+# register stocke toute la réponse dans la variable Ansible coolify_servers ;
+# coolify_servers.json contient le corps JSON de la réponse, interprété par Ansible.
+- name: List Coolify servers
+  ansible.builtin.uri:
+    url: "{{ coolify_api_url }}/servers"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ vault_coolify_api_token }}"
+  register: coolify_servers
+
+# Parcourt la liste coolify_servers.json et garde les serveurs dont l'attribut
+# name est égal à coolify_server_name (par exemple « localhost »).
+# Le filtre list transforme le résultat en liste, stockée dans matching_servers ;
+# cette liste est vide si aucun serveur ne correspond.
+- name: Identify target server
+  ansible.builtin.set_fact:
+    matching_servers: >-
+      {{
+        coolify_servers.json
+        | selectattr('name', 'equalto', coolify_server_name)
+        | list
+      }}
+
+# length compte les éléments de matching_servers. assert arrête l'exécution
+# si ce nombre n'est pas exactement 1 : le serveur doit exister et être unique.
+- name: Validate target server
+  ansible.builtin.assert:
+    that:
+      - matching_servers | length == 1
+
+# Prend l'UUID du premier élément de matching_servers (indice 0) et le stocke
+# dans coolify_server_uuid. L'étape précédente garantit qu'il est le seul.
+- name: Store server UUID
+  ansible.builtin.set_fact:
+    coolify_server_uuid: "{{ matching_servers[0].uuid }}"
+
+# Envoie une requête GET à l'API pour récupérer les projets Coolify.
+# La réponse est stockée dans coolify_projects et sa liste dans
+# coolify_projects.json.
+- name: List projects
+  ansible.builtin.uri:
+    url: "{{ coolify_api_url }}/projects"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ vault_coolify_api_token }}"
+  register: coolify_projects
+
+# Parcourt coolify_projects.json et garde les projets dont l'attribut name est
+# égal à coolify_project_name. Le filtre list stocke les résultats sous forme
+# de liste dans matching_projects, vide si aucun projet ne correspond.
+- name: Find existing Mealo project
+  ansible.builtin.set_fact:
+    matching_projects: >-
+      {{
+        coolify_projects.json
+        | selectattr('name', 'equalto', coolify_project_name)
+        | list
+      }}
+
+# Vérifie que matching_projects contient au maximum un projet. Une liste vide
+# est acceptée : le projet sera créé ensuite. Plusieurs résultats arrêtent
+# l'exécution pour éviter de choisir arbitrairement entre des doublons.
+- name: Check for duplicate projects
+  ansible.builtin.assert:
+    that:
+      - matching_projects | length <= 1
+
+# Si matching_projects est vide, envoie une requête POST avec le nom configuré
+# et une description. Les codes HTTP 200 et 201 sont considérés comme réussis.
+# La réponse est stockée dans created_project ; changed_when indique à Ansible
+# que cette tâche a modifié Coolify lorsqu'elle est exécutée avec succès.
+- name: Create Mealo project
+  ansible.builtin.uri:
+    url: "{{ coolify_api_url }}/projects"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ vault_coolify_api_token }}"
+    body_format: json
+    body:
+      name: "{{ coolify_project_name }}"
+      description: "{{ coolify_project_description }}"
+    status_code: [200, 201]
+  register: created_project
+  when: matching_projects | length == 0
+  changed_when: true
+
+# Si matching_projects contient un projet, prend l'UUID de son premier élément.
+# Sinon, prend l'UUID renvoyé dans le JSON de created_project. Le résultat est
+# stocké dans coolify_project_uuid pour les tâches suivantes.
+- name: Store project UUID
+  ansible.builtin.set_fact:
+    coolify_project_uuid: >-
+      {{
+        matching_projects[0].uuid
+        if matching_projects | length > 0
+        else created_project.json.uuid
+      }}

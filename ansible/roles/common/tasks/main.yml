@@ -1,0 +1,23 @@
+---
+- name: Update APT cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install system packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - git
+      - openssh-server
+      - python3
+      - unzip
+      - htop
+    state: present
+
+- name: Enable SSH service
+  ansible.builtin.service:
+    name: ssh
+    state: started
+    enabled: true

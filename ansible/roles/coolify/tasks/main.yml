@@ -1,0 +1,45 @@
+---
+- name: Create infrastructure state directory
+  ansible.builtin.file:
+    path: /var/lib/infrastructure
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Check if Coolify was installed
+  ansible.builtin.stat:
+    path: "{{ coolify_install_marker }}"
+  register: coolify_installation
+
+- name: Download Coolify installation script
+  ansible.builtin.get_url:
+    url: "{{ coolify_install_url }}"
+    dest: "{{ coolify_install_script }}"
+    owner: root
+    group: root
+    mode: "0700"
+  when: not coolify_installation.stat.exists
+
+- name: Install Coolify
+  ansible.builtin.command:
+    cmd: "bash {{ coolify_install_script }}"
+  environment:
+    ROOT_USERNAME: Admin
+    ROOT_USER_EMAIL: "{{ vault_coolify_admin_email }}"
+    ROOT_USER_PASSWORD: "{{ vault_coolify_admin_password }}"
+  when: not coolify_installation.stat.exists
+
+- name: Wait for Coolify HTTP service
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 8000
+    timeout: 600
+
+- name: Record successful Coolify installation
+  ansible.builtin.copy:
+    dest: "{{ coolify_install_marker }}"
+    content: "installed\n"
+    owner: root
+    group: root
+    mode: "0600"

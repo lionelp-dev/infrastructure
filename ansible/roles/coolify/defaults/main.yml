@@ -1,0 +1,4 @@
+---
+coolify_install_url: https://cdn.coollabs.io/coolify/install.sh
+coolify_install_script: /root/install-coolify.sh
+coolify_install_marker: /var/lib/infrastructure/coolify-installed
